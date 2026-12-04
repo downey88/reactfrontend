@@ -1,53 +1,21 @@
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import { defineConfig, globalIgnores } from 'eslint/config'
 
-import js from "@eslint/js";
-import globals from "globals";
-import react from "eslint-plugin-react";
-import babelParser from "@babel/eslint-parser";
-
-export default [
+export default defineConfig([
+  globalIgnores(['dist']),
   {
-    ignores: ["node_modules/**", "dist/**"],
-  },
-  {
-    files: ["**/*.{js,jsx}"],
-
+    files: ['**/*.{js,jsx}'],
+    extends: [
+      js.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+    ],
     languageOptions: {
-      parser: babelParser,
-      ecmaVersion: 2018,
-      sourceType: "module",
-      parserOptions: {
-        ecmaFeatures: {
-          jsx: true,
-        },
-        allowImportExportEverywhere: true,
-        requireConfigFile: false,
-        babelOptions: {
-          presets: ["@babel/preset-react"],
-        },
-      },
-      globals: {
-        ...globals.browser,
-        ...globals.es6,
-        ...globals.jest,
-        Atomics: "readonly",
-        SharedArrayBuffer: "readonly",
-      },
-    },
-
-    plugins: {
-      react,
-    },
-
-    rules: {
-      ...js.configs.recommended.rules,
-      ...react.configs.recommended.rules,
-      "react/react-in-jsx-scope": "off",
-    },
-
-    settings: {
-      react: {
-        version: "detect",
-      },
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
-];
+])

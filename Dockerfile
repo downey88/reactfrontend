@@ -1,43 +1,29 @@
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 
-WORKDIR /mydir
+WORKDIR /app
 
 COPY package*.json ./
-
 RUN npm install
-
-COPY . /mydir
-
+COPY . .
 RUN npm run build
 
 
-FROM nginx:alpine AS runtime
+FROM node:26-alpine AS runtime
 
 
-RUN addgroup -S appgroup && \
-    adduser -S appuser -G appgroup
+WORKDIR /app
 
-RUN sed -i 's/listen       80;/listen       8080;/' /etc/nginx/conf.d/default.conf && \
-    sed -i 's/listen  \[::\]:80;/listen  [::]:8080;/' /etc/nginx/conf.d/default.conf
+COPY --from=builder --chown=node:node /app/package*.json ./
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/src ./src
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/index.html ./index.html
+COPY --from=builder --chown=node:node /app/vite.config.js ./vite.config.js
 
-COPY --from=builder /mydir/build/ /usr/share/nginx/html/
+USER node
 
-RUN chown -R appuser:appgroup /usr/share/nginx/html && \
-    chown -R appuser:appgroup /var/cache/nginx && \
-    chown -R appuser:appgroup /var/log/nginx && \
-    touch /var/run/nginx.pid && \
-    chown appuser:appgroup /var/run/nginx.pid
+EXPOSE 5173
 
-RUN mkdir -p /tmp/nginx/client_temp \
-             /tmp/nginx/proxy_temp \
-             /tmp/nginx/fastcgi_temp \
-             /tmp/nginx/uwsgi_temp \
-             /tmp/nginx/scgi_temp && \
-    chown -R appuser:appgroup /tmp/nginx
-
-USER appuser
-
-EXPOSE 8080
-
-ENTRYPOINT ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
